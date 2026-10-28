@@ -5,6 +5,7 @@ import { CloudShell } from "@/components/cloud-shell";
 import { calculateEconomicScenario, DEFAULT_ECONOMICS } from "@/lib/economic-analysis";
 import { createClient } from "@/lib/supabase/client";
 import { listCloudProcesses } from "@/lib/cloud-editor";
+import { downloadScenarioPdf } from "@/lib/scenario-pdf";
 import type { BusinessProcess, ProcessStep } from "@/types/process";
 
 const DEMO: ProcessStep[] = [
@@ -57,6 +58,7 @@ export default function ScenarioLabPage() {
   const [cloud, setCloud] = useState<BusinessProcess[]>([]);
   const [cloudId, setCloudId] = useState("");
   const [loading, setLoading] = useState(false);
+  const [pdfLoading, setPdfLoading] = useState(false);
   const [notice, setNotice] = useState("Никакие изменения в PostgreSQL не записываются.");
   const [nextStageNo, setNextStageNo] = useState(3);
 
@@ -125,6 +127,38 @@ export default function ScenarioLabPage() {
     if (steps.length <= 1) return;
     setSteps((old) => old.filter((s) => s.id !== id));
     if (stageId === id) setStageId(steps.find((s) => s.id !== id)?.id ?? "");
+  }
+
+  async function exportPdf() {
+    if (!result || pdfLoading) return;
+    setPdfLoading(true);
+    setNotice("Формируем PDF-файл...");
+    try {
+      await downloadScenarioPdf({
+        processName,
+        source,
+        targetStage: steps.find((s) => s.id === chosenId)?.name ?? "",
+        waitReductionPercent: waitReduction,
+        workReductionPercent: workReduction,
+        monthlyCases,
+        baselineMinutes: result.baselineCycleMinutes,
+        optimizedMinutes: result.optimizedCycleMinutes,
+        reductionPercent: result.reductionPercent,
+        monthlyWaitingHoursAvoided: result.monthlyWaitingHoursAvoided,
+        estimatedNetMonthlyBenefitRub: result.estimatedNetMonthlyBenefitRub,
+        stages: steps.map((s) => ({ name: s.name, workMinutes: s.workMinutes, waitMinutes: s.waitMinutes })),
+        comparisons: variations.filter((v) => v.data !== null).map((v) => ({
+          waitReductionPercent: v.percent,
+          cycleMinutes: v.data!.optimizedCycleMinutes,
+          reductionPercent: v.data!.reductionPercent,
+        })),
+      });
+      setNotice("PDF подготовлен. Проверьте папку загрузок браузера.");
+    } catch (e) {
+      setNotice(e instanceof Error ? "Ошибка создания PDF: " + e.message : "Ошибка создания PDF. Проверьте браузер.");
+    } finally {
+      setPdfLoading(false);
+    }
   }
 
   function exportReport() {
@@ -274,7 +308,8 @@ export default function ScenarioLabPage() {
         </div>
         <div className="mt-5 flex flex-wrap gap-2 print:hidden">
           <button type="button" className={`${button} border-cyan-400/40 text-cyan-200`} onClick={exportReport}>Скачать сравнительный CSV</button>
-          <button type="button" className={button} onClick={() => window.print()}>Печать / PDF</button>
+          <button type="button" className={button} onClick={() => void exportPdf()} disabled={pdfLoading}>{pdfLoading ? "Формирование PDF..." : "Скачать PDF (файл)"}</button>
+          <button type="button" className={button} onClick={() => window.print()}>Печать через браузер</button>
         </div>
       </section>
     </>}
