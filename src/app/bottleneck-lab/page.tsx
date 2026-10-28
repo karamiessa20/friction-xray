@@ -2,9 +2,11 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { CloudShell } from "@/components/cloud-shell";
 import { createClient } from "@/lib/supabase/client";
 import { listCloudProcesses } from "@/lib/cloud-editor";
+import { saveScenarioHandoff } from "@/lib/diagnostic-handoff";
 import { analyzeBottlenecks, type StageDiagnosis } from "@/lib/bottleneck-analysis";
 import type { BusinessProcess, ProcessStep } from "@/types/process";
 
@@ -52,12 +54,14 @@ function WaitBar({ row, maxWait }: { row: StageDiagnosis; maxWait: number }) {
 }
 
 export default function BottleneckLabPage() {
+  const router = useRouter();
   const [steps, setSteps] = useState<ProcessStep[]>(DEMO.map((s) => ({ ...s })));
   const [processName, setProcessName] = useState("Обработка студенческой заявки — демонстрация");
   const [source, setSource] = useState<"demo" | "cloud">("demo");
   const [reductionPercent, setReductionPercent] = useState(50);
   const [cloud, setCloud] = useState<BusinessProcess[]>([]);
   const [selectedId, setSelectedId] = useState("");
+  const [analyzedCloudId, setAnalyzedCloudId] = useState("");
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState("Загружены синтетические демонстрационные данные. PostgreSQL не изменяется.");
   const [showAll, setShowAll] = useState(false);
@@ -70,6 +74,7 @@ export default function BottleneckLabPage() {
     setSteps(DEMO.map((s) => ({ ...s })));
     setProcessName("Обработка студенческой заявки — демонстрация");
     setSource("demo");
+    setAnalyzedCloudId("");
     setReductionPercent(50);
     setShowAll(false);
     setNotice("Демо восстановлено. 65 мин в целом; 37 мин ожидания; основной узкий участок — «Проверка заявки» (26 мин ожидания).");
@@ -107,8 +112,27 @@ export default function BottleneckLabPage() {
     setSteps(selected.steps.map((s) => ({ ...s })));
     setProcessName(selected.name);
     setSource("cloud");
+    setAnalyzedCloudId(selected.id);
     setShowAll(false);
     setNotice("Загружена локальная копия оценок этапов. Данные PostgreSQL не изменены. Журнал событий CSV не используется.");
+  }
+
+  function openInScenarioLab(stage: StageDiagnosis) {
+    if (stage.waitMinutes <= 0) {
+      setNotice("Для выбранного этапа ожидание равно нулю. Выберите этап с задержкой.");
+      return;
+    }
+    try {
+      if (source === "cloud") {
+        if (!analyzedCloudId) throw new Error("Не найден ID проанализированного процесса. Загрузите копию ещё раз.");
+        saveScenarioHandoff({ source: "cloud", processId: analyzedCloudId, stageId: stage.id, reductionPercent });
+      } else {
+        saveScenarioHandoff({ source: "demo", processName, stages: steps.map((s) => ({ ...s })), stageId: stage.id, reductionPercent });
+      }
+      router.push("/scenario-lab");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Не удалось открыть лабораторию сценариев.");
+    }
   }
 
   function download() {
@@ -177,6 +201,10 @@ export default function BottleneckLabPage() {
           <p>Сейчас: <strong>{fmt(diagnosis.baselineCycleMinutes)} мин</strong> → сценарий: <strong className="text-emerald-300">{fmt(diagnosis.topBottleneck.hypotheticalCycleMinutes)} мин</strong></p>
           <p className="text-xs text-slate-400">Время, которое гипотетически можно убрать: {fmt(diagnosis.topBottleneck.hypotheticalMinutesSaved)} мин; улучшение полного цикла: {fmt(diagnosis.topBottleneck.hypotheticalImprovementPercent)}%.</p>
         </div>}
+        {diagnosis.topBottleneck && <button type="button" className="mt-4 rounded-xl border border-cyan-400/40 px-4 py-2.5 text-sm font-semibold text-cyan-200 hover:bg-cyan-400/10"
+          onClick={() => openInScenarioLab(diagnosis.topBottleneck!)}>
+          Проверить главный узкий этап в лаборатории сценариев →
+        </button>}
       </section>
 
       <section className="mt-5 rounded-2xl border border-white/10 bg-[#111b2d] p-5">
@@ -189,7 +217,7 @@ export default function BottleneckLabPage() {
         <div className="mt-4 overflow-x-auto">
           <table className="min-w-[830px] w-full text-left text-sm">
             <thead className="border-b border-white/15 text-xs text-slate-400"><tr>
-              <th className="px-2 py-3">№</th><th className="px-2 py-3">Этап</th><th className="px-2 py-3">Работа</th><th className="px-2 py-3">Ожидание</th><th className="px-2 py-3">Доля ожидания</th><th className="px-2 py-3">Цикл после</th><th className="px-2 py-3">Влияние</th>
+              <th className="px-2 py-3">№</th><th className="px-2 py-3">Этап</th><th className="px-2 py-3">Работа</th><th className="px-2 py-3">Ожидание</th><th className="px-2 py-3">Доля ожидания</th><th className="px-2 py-3">Цикл после</th><th className="px-2 py-3">Влияние</th><th className="px-2 py-3">Действие</th>
             </tr></thead>
             <tbody>{displayedRows.map((s, i) => <tr key={`${s.id}-${s.position}`} className="border-b border-white/10 align-top">
               <td className="px-2 py-3 font-semibold text-cyan-300">{i + 1}</td>
@@ -198,7 +226,7 @@ export default function BottleneckLabPage() {
               <td className="min-w-[110px] px-2 py-3"><strong>{fmt(s.waitMinutes)} мин</strong><div className="mt-2"><WaitBar row={s} maxWait={maxWait}/></div></td>
               <td className="px-2 py-3">{fmt(s.waitingSharePercent)}%</td>
               <td className="px-2 py-3 text-emerald-300">{fmt(s.hypotheticalCycleMinutes)} мин</td>
-              <td className="px-2 py-3">{fmt(s.hypotheticalImprovementPercent)}%</td>
+              <td className="px-2 py-3">{fmt(s.hypotheticalImprovementPercent)}%</td><td className="px-2 py-3"><button type="button" className="rounded-lg border border-cyan-400/40 px-3 py-1.5 text-xs font-semibold text-cyan-200 hover:bg-cyan-400/10 disabled:opacity-30" disabled={s.waitMinutes <= 0} onClick={() => openInScenarioLab(s)}>Смоделировать →</button></td>
             </tr>)}</tbody>
           </table>
         </div>

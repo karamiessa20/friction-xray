@@ -1,10 +1,11 @@
 "use client";
 
-import { useMemo, useState, type ChangeEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { CloudShell } from "@/components/cloud-shell";
 import { calculateEconomicScenario, DEFAULT_ECONOMICS } from "@/lib/economic-analysis";
 import { createClient } from "@/lib/supabase/client";
 import { listCloudProcesses } from "@/lib/cloud-editor";
+import { takeScenarioHandoff, type ScenarioHandoff } from "@/lib/diagnostic-handoff";
 import { downloadScenarioPdf } from "@/lib/scenario-pdf";
 import type { BusinessProcess, ProcessStep } from "@/types/process";
 
@@ -61,6 +62,7 @@ export default function ScenarioLabPage() {
   const [pdfLoading, setPdfLoading] = useState(false);
   const [notice, setNotice] = useState("Никакие изменения в PostgreSQL не записываются.");
   const [nextStageNo, setNextStageNo] = useState(3);
+  const handoffRef = useRef<ScenarioHandoff | null | undefined>(undefined);
 
   const chosenId = steps.some((s) => s.id === stageId) ? stageId : (steps[0]?.id ?? "");
   const inputs = useMemo(() => ({
@@ -80,6 +82,65 @@ export default function ScenarioLabPage() {
     data: calculateEconomicScenario(steps, { ...inputs, waitReductionPercent: percent }),
   })), [steps, inputs]);
   const maxStage = Math.max(1, ...steps.map((s) => s.workMinutes + s.waitMinutes));
+
+  useEffect(() => {
+    // Preserve payload across React StrictMode's development effect replay.
+    if (handoffRef.current === undefined) handoffRef.current = takeScenarioHandoff();
+    const transfer = handoffRef.current;
+    if (!transfer) return;
+    let active = true;
+    if (transfer.source === "demo") {
+      setSteps(transfer.stages.map((s) => ({ ...s })));
+      setProcessName(transfer.processName);
+      setSource("demo");
+      setStageId(transfer.stageId);
+      setWaitReduction(transfer.reductionPercent);
+      setWorkReduction(0);
+      setRealizablePercent(0);
+      setOperatingCost(0);
+      setOneTimeCost(0);
+      setNextStageNo(transfer.stages.length + 1);
+      setNotice("Этап передан из диагностики. Синтетические данные, без записи в PostgreSQL.");
+    } else {
+      const cloudTransfer = transfer;
+      const loadAuthorizedCopy = async () => {
+        setLoading(true);
+        setNotice("Проверяем доступ и заново читаем процесс через Supabase RLS...");
+        try {
+          const client = createClient();
+          const { data: { user }, error } = await client.auth.getUser();
+          if (error) throw error;
+          if (!user) throw new Error("Необходимо войти в Supabase для повторного чтения процесса.");
+          const processes = await listCloudProcesses(client);
+          if (!active) return;
+          const selected = processes.find((p) => p.id === cloudTransfer.processId);
+          if (!selected?.steps?.length) throw new Error("Процесс больше не доступен этому пользователю или не содержит этапов.");
+          if (!selected.steps.some((s) => s.id === cloudTransfer.stageId)) {
+            throw new Error("Выбранный этап изменился или был удалён. Вернитесь в диагностику.");
+          }
+          setCloud(processes);
+          setCloudId(selected.id);
+          setSteps(selected.steps.map((s) => ({ ...s })));
+          setProcessName(selected.name);
+          setSource("cloud");
+          setStageId(cloudTransfer.stageId);
+          setWaitReduction(cloudTransfer.reductionPercent);
+          setWorkReduction(0);
+          setRealizablePercent(0);
+          setOperatingCost(0);
+          setOneTimeCost(0);
+          setNextStageNo(selected.steps.length + 1);
+          setNotice("Связанный сценарий загружен из PostgreSQL с повторной проверкой прав. Это только локальная копия; CSV-журнал не используется.");
+        } catch (error) {
+          if (active) setNotice(error instanceof Error ? "Передача отклонена: " + error.message : "Не удалось загрузить сценарий.");
+        } finally {
+          if (active) setLoading(false);
+        }
+      };
+      void loadAuthorizedCopy();
+    }
+    return () => { active = false; };
+  }, []);
 
   function resetDemo() {
     setSource("demo"); setProcessName("Обработка студенческой заявки — демонстрация");
