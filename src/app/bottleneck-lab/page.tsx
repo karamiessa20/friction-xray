@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { CloudShell } from "@/components/cloud-shell";
 import { createClient } from "@/lib/supabase/client";
 import { listCloudProcesses } from "@/lib/cloud-editor";
@@ -54,7 +53,6 @@ function WaitBar({ row, maxWait }: { row: StageDiagnosis; maxWait: number }) {
 }
 
 export default function BottleneckLabPage() {
-  const router = useRouter();
   const [steps, setSteps] = useState<ProcessStep[]>(DEMO.map((s) => ({ ...s })));
   const [processName, setProcessName] = useState("Обработка студенческой заявки — демонстрация");
   const [source, setSource] = useState<"demo" | "cloud">("demo");
@@ -129,7 +127,9 @@ export default function BottleneckLabPage() {
       } else {
         saveScenarioHandoff({ source: "demo", processName, stages: steps.map((s) => ({ ...s })), stageId: stage.id, reductionPercent });
       }
-      router.push("/scenario-lab");
+      // Full, same-tab navigation guarantees a fresh receiver mount after a prior scenario visit.
+      // The handoff token is only a flag; no process data or credentials appear in the URL.
+      window.location.assign("/scenario-lab?fx_handoff=1");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Не удалось открыть лабораторию сценариев.");
     }
