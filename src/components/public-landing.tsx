@@ -1,4 +1,5 @@
 import Link from "next/link";
+import PublicSessionLinks from "./public-session-links";
 
 const features = [
   { num: "01", tag: "ДИАГНОСТИКА", title: "Найдите узкие места", description: "Рейтинг этапов по ожиданию помогает увидеть, где теряется время. Причины задержек требуют отдельной проверки.", icon: "◉" },
@@ -29,10 +30,7 @@ export default function PublicLanding() {
             <a href="#workflow" className="transition hover:text-cyan-200">Как работает</a>
             <a href="#economics" className="transition hover:text-cyan-200">Экономика</a>
           </nav>
-          <div className="flex flex-wrap gap-2">
-            <Link href="/login" className="rounded-xl border border-white/20 px-4 py-2.5 text-sm font-semibold transition hover:bg-white/10">Войти</Link>
-            <Link href="/workspace" className="rounded-xl bg-cyan-400 px-4 py-2.5 text-sm font-bold text-slate-950 transition hover:bg-cyan-300">Рабочая область <span aria-hidden="true">↗</span></Link>
-          </div>
+          <PublicSessionLinks placement="header" />
         </header>
 
         <section className="grid items-center gap-12 pb-24 pt-20 lg:grid-cols-[.98fr_1.02fr] lg:gap-14 lg:pt-28" aria-labelledby="hero-title">
@@ -81,7 +79,7 @@ export default function PublicLanding() {
 
         <section id="economics" className="scroll-mt-10 border-t border-white/10 py-20"><div className="grid items-start gap-9 lg:grid-cols-2"><div><p className="text-xs font-bold uppercase tracking-[.2em] text-cyan-300">ЭКОНОМИЧЕСКОЕ ОБОСНОВАНИЕ</p><h2 className="mt-3 text-3xl font-extrabold leading-tight sm:text-4xl">Сэкономленное ожидание — ещё не деньги.</h2><p className="mt-5 text-sm leading-7 text-slate-400">Модель различает сокращение общего цикла заявки и высвобождение рабочего времени. Денежный эффект зависит от того, можно ли реализовать высвободившийся ресурс, а также от затрат на изменения.</p><Link href="/economic-intelligence" className="mt-7 inline-flex rounded-xl border border-cyan-400/30 px-5 py-3 text-sm font-bold text-cyan-200 transition hover:bg-cyan-400/10">Открыть экономическую модель ↗</Link></div><div className="rounded-2xl border border-white/10 bg-[#111b2b] p-6"><p className="text-xs uppercase tracking-[.12em] text-slate-400">ИЛЛЮСТРАТИВНЫЙ РАСЧЁТ</p><div className="mt-5 space-y-4"><div className="flex justify-between gap-4 border-b border-white/10 pb-4 text-sm"><span className="text-slate-400">Выгода за месяц*</span><strong className="text-emerald-300">1 500 ₽</strong></div><div className="flex justify-between gap-4 border-b border-white/10 pb-4 text-sm"><span className="text-slate-400">Операционные затраты</span><strong>400 ₽</strong></div><div className="flex justify-between gap-4 text-sm"><span className="text-slate-400">Чистый эффект за месяц*</span><strong className="text-xl text-emerald-300">1 100 ₽</strong></div></div><p className="mt-6 text-xs leading-6 text-slate-500">* Синтетические допущения. Это не подтверждённая экономия и не коммерческое обещание.</p></div></div></section>
 
-        <section className="rounded-[28px] border border-cyan-400/20 bg-gradient-to-br from-[#122b3c] via-[#112235] to-[#111b2b] px-6 py-12 sm:px-10"><p className="text-xs font-bold uppercase tracking-[.18em] text-cyan-300">НАЧНИТЕ С АНАЛИЗА</p><h2 className="mt-3 max-w-2xl text-3xl font-extrabold sm:text-4xl">Данные, сценарии и отчёты — в одном месте.</h2><p className="mt-4 max-w-2xl text-sm leading-7 text-slate-300">Войдите с существующим учебным аккаунтом и откройте свою рабочую область. Для демонстрации используются обезличенные или синтетические данные.</p><div className="mt-7 flex flex-wrap gap-3"><Link href="/workspace" className="rounded-xl bg-cyan-400 px-6 py-3 text-sm font-bold text-slate-950 hover:bg-cyan-300">Открыть рабочую область</Link><Link href="/login" className="rounded-xl border border-white/25 px-6 py-3 text-sm font-semibold hover:bg-white/10">Войти в аккаунт</Link></div></section>
+        <section className="rounded-[28px] border border-cyan-400/20 bg-gradient-to-br from-[#122b3c] via-[#112235] to-[#111b2b] px-6 py-12 sm:px-10"><p className="text-xs font-bold uppercase tracking-[.18em] text-cyan-300">НАЧНИТЕ С АНАЛИЗА</p><h2 className="mt-3 max-w-2xl text-3xl font-extrabold sm:text-4xl">Данные, сценарии и отчёты — в одном месте.</h2><p className="mt-4 max-w-2xl text-sm leading-7 text-slate-300">Войдите с существующим учебным аккаунтом и откройте свою рабочую область. Для демонстрации используются обезличенные или синтетические данные.</p><div className="mt-7 flex flex-wrap gap-3"><Link href="/workspace" className="rounded-xl bg-cyan-400 px-6 py-3 text-sm font-bold text-slate-950 hover:bg-cyan-300">Открыть рабочую область</Link><PublicSessionLinks placement="footer" /></div></section>
 
         <footer className="mt-14 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-7 text-xs leading-6 text-slate-500"><p>© 2026 Friction X-Ray · Учебный IT-проект</p><p>Аналитическая модель · Прогнозы ≠ доказанный результат · Без публичной регистрации</p></footer>
       </div>
