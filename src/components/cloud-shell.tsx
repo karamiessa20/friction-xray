@@ -5,7 +5,7 @@ export function CloudShell({ title, eyebrow, description, active, children, acti
   title: string;
   eyebrow: string;
   description: string;
-  active: "dashboard" | "data" | "reports" | "quality" | "team" | "team-editor" | "scenario-lab" | "bottleneck-lab" | "plan-vs-actual" | "decision-brief" | "economic-intelligence" | "workspace" | "management";
+  active: "dashboard" | "data" | "reports" | "quality" | "team" | "team-editor" | "scenario-lab" | "bottleneck-lab" | "plan-vs-actual" | "decision-brief" | "economic-intelligence" | "workspace" | "management" | "academic-demo";
   children: ReactNode;
   actions?: ReactNode;
 }) {
@@ -29,6 +29,10 @@ export function CloudShell({ title, eyebrow, description, active, children, acti
       ["/management", "Управление процессами", "management"],
       ["/team", "Командное обсуждение", "team"],
       ["/team-editor", "Редактирование и роли", "team-editor"],
+    ] },
+    // FX_NAV_V25 — university demo route, no change to existing access rules.
+    { title: "ЗАЩИТА ПРОЕКТА", links: [
+      ["/academic-demo", "Режим защиты", "academic-demo"],
     ] },
     { title: "СЛУЖЕБНЫЕ ИНСТРУМЕНТЫ", links: [
       ["/quality", "Аудит качества", "quality"],
