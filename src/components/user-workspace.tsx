@@ -79,6 +79,13 @@ export default function UserWorkspace() {
         {rows.length > 6 && <p className="mt-3 text-xs text-slate-400">Показаны первые 6 процессов. Все процессы доступны через конструктор.</p>}
       </section>
     </>}
+    {/* FX_WORKSPACE_V24 — separate team/ownership access from the analyst route. */}
+    <section className="mt-8 rounded-2xl border border-white/10 bg-[#111b2d] p-5 sm:p-6">
+      <p className="text-xs font-bold uppercase tracking-[.12em] text-cyan-300">КОМАНДА И ПРАВА</p>
+      <h2 className="mt-3 text-xl font-bold">Мои роли и доступы</h2>
+      <p className="mt-2 max-w-2xl text-sm leading-7 text-slate-400">Проверьте, какими процессами вы владеете, какие доступны вам как редактору или наблюдателю, и переходите к управлению доступом только для собственных процессов.</p>
+      <Link href="/management" className="mt-4 inline-block rounded-xl border border-cyan-400/30 px-5 py-3 text-sm font-bold text-cyan-200 hover:bg-cyan-400/10">Открыть центр доступа ↗</Link>
+    </section>
     <section className="mb-8 mt-10"><h2 className="text-xl font-bold">Инструменты аналитика</h2><p className="mt-2 text-sm text-slate-400">Доступность действий и чужих данных дополнительно контролируется существующими правами доступа.</p><div className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-3">{toolLinks.map(item => <Link key={item.href} href={item.href} className="rounded-2xl border border-white/10 bg-[#111b2d] p-5 transition hover:border-cyan-400/40 hover:bg-[#14233a]"><span className="font-mono text-xs text-cyan-300">{item.step}</span><h3 className="mt-5 font-bold">{item.name} ↗</h3><p className="mt-2 text-sm leading-6 text-slate-400">{item.text}</p></Link>)}</div></section>
   </CloudShell>;
 }

@@ -5,26 +5,36 @@ export function CloudShell({ title, eyebrow, description, active, children, acti
   title: string;
   eyebrow: string;
   description: string;
-  active: "dashboard" | "data" | "reports" | "quality" | "team" | "team-editor" | "scenario-lab" | "bottleneck-lab" | "plan-vs-actual" | "decision-brief" | "economic-intelligence" | "workspace";
+  active: "dashboard" | "data" | "reports" | "quality" | "team" | "team-editor" | "scenario-lab" | "bottleneck-lab" | "plan-vs-actual" | "decision-brief" | "economic-intelligence" | "workspace" | "management";
   children: ReactNode;
   actions?: ReactNode;
 }) {
-  const nav = [
-    ["/workspace", "Моя рабочая область", "workspace"],
-    ["/dashboard", "Панель управления", "dashboard"],
-    ["/cloud-processes", "Конструктор процессов", "builder"],
-    ["/cloud-data", "Центр данных CSV", "data"],
-    ["/cloud-reports", "Экономика и отчёты", "reports"],
-    ["/quality", "Аудит качества / защита", "quality"],
-    ["/team", "Командная работа", "team"],
-    ["/team-editor", "Редактор команды", "team-editor"],
-    ["/scenario-lab", "Лаборатория сценариев", "scenario-lab"],
-    ["/bottleneck-lab", "Диагностика узких мест", "bottleneck-lab"],
-    ["/plan-vs-actual", "План vs CSV", "plan-vs-actual"],
-    ["/decision-brief", "Аналитическая записка", "decision-brief"],
-    ["/economic-intelligence", "Экономический эффект", "economic-intelligence"],
-    ["/cloud-sync", "Перенос из браузера", "migration"],
-    ["/login", "Аккаунт / выход", "login"],
+  // FX_NAV_V24 — grouped, presentation-only navigation; routes remain protected by SSR and RLS.
+  const navGroups = [
+    { title: "РАБОЧАЯ ОБЛАСТЬ", links: [
+      ["/workspace", "Моя рабочая область", "workspace"],
+      ["/cloud-processes", "Мои процессы", "builder"],
+      ["/dashboard", "Панель показателей", "dashboard"],
+    ] },
+    { title: "АНАЛИТИКА И ЭКОНОМИКА", links: [
+      ["/cloud-data", "Журналы CSV", "data"],
+      ["/plan-vs-actual", "План и факт", "plan-vs-actual"],
+      ["/bottleneck-lab", "Диагностика задержек", "bottleneck-lab"],
+      ["/scenario-lab", "Сценарии улучшений", "scenario-lab"],
+      ["/economic-intelligence", "Экономический эффект", "economic-intelligence"],
+      ["/decision-brief", "Единый отчёт", "decision-brief"],
+      ["/cloud-reports", "Отчёты", "reports"],
+    ] },
+    { title: "КОМАНДА И ДОСТУП", links: [
+      ["/management", "Управление процессами", "management"],
+      ["/team", "Командное обсуждение", "team"],
+      ["/team-editor", "Редактирование и роли", "team-editor"],
+    ] },
+    { title: "СЛУЖЕБНЫЕ ИНСТРУМЕНТЫ", links: [
+      ["/quality", "Аудит качества", "quality"],
+      ["/cloud-sync", "Перенос из браузера", "migration"],
+      ["/login", "Аккаунт и выход", "login"],
+    ] },
   ] as const;
   return (
     <main className="min-h-screen bg-[#080d18] text-slate-100">
@@ -34,10 +44,17 @@ export function CloudShell({ title, eyebrow, description, active, children, acti
             <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-cyan-400 font-black text-slate-950">FX</span>
             <span className="font-bold tracking-wide">FRICTION <span className="text-cyan-300">X-RAY</span></span>
           </Link>
-          <nav className="mt-8 flex flex-wrap gap-1 text-sm lg:mt-12 lg:flex-col" aria-label="Навигация по проекту">
-            {nav.map(([href, text, id]) => (
-              <Link key={href} href={href} aria-current={active === id ? "page" : undefined}
-                className={`rounded-lg px-4 py-3 transition ${active === id ? "border border-cyan-400/25 bg-cyan-400/10 font-semibold text-cyan-200" : "text-slate-400 hover:bg-white/10 hover:text-white"}`}>{text}</Link>
+          <nav className="mt-6 space-y-5 text-sm lg:mt-10" aria-label="Навигация по проекту">
+            {navGroups.map(group => (
+              <section key={group.title}>
+                <h2 className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[.14em] text-slate-500">{group.title}</h2>
+                <div className="flex flex-wrap gap-1 lg:flex-col">
+                  {group.links.map(([href, text, id]) => (
+                    <Link key={href} href={href} aria-current={active === id ? "page" : undefined}
+                      className={`rounded-lg px-3 py-2.5 transition ${active === id ? "border border-cyan-400/25 bg-cyan-400/10 font-semibold text-cyan-200" : "text-slate-400 hover:bg-white/10 hover:text-white"}`}>{text}</Link>
+                  ))}
+                </div>
+              </section>
             ))}
           </nav>
           <p className="mt-12 text-xs leading-5 text-slate-500">v1.5 · PostgreSQL · Supabase Auth · источники данных разделены</p>
