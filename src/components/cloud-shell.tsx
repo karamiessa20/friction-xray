@@ -5,7 +5,7 @@ export function CloudShell({ title, eyebrow, description, active, children, acti
   title: string;
   eyebrow: string;
   description: string;
-  active: "dashboard" | "data" | "reports" | "quality" | "team" | "team-editor";
+  active: "dashboard" | "data" | "reports" | "quality" | "team" | "team-editor" | "scenario-lab";
   children: ReactNode;
   actions?: ReactNode;
 }) {
@@ -17,6 +17,7 @@ export function CloudShell({ title, eyebrow, description, active, children, acti
     ["/quality", "Аудит качества / защита", "quality"],
     ["/team", "Командная работа", "team"],
     ["/team-editor", "Редактор команды", "team-editor"],
+    ["/scenario-lab", "Лаборатория сценариев", "scenario-lab"],
     ["/cloud-sync", "Перенос из браузера", "migration"],
     ["/login", "Аккаунт / выход", "login"],
   ] as const;
@@ -34,7 +35,7 @@ export function CloudShell({ title, eyebrow, description, active, children, acti
                 className={`rounded-lg px-4 py-3 transition ${active === id ? "border border-cyan-400/25 bg-cyan-400/10 font-semibold text-cyan-200" : "text-slate-400 hover:bg-white/10 hover:text-white"}`}>{text}</Link>
             ))}
           </nav>
-          <p className="mt-12 text-xs leading-5 text-slate-500">v1.3 · PostgreSQL · Supabase Auth · источники данных разделены</p>
+          <p className="mt-12 text-xs leading-5 text-slate-500">v1.5 · PostgreSQL · Supabase Auth · источники данных разделены</p>
         </aside>
         <div className="min-w-0 flex-1 p-5 md:p-9">
           <header className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-7 print:pb-3">
