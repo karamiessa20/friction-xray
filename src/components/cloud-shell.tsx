@@ -5,7 +5,7 @@ export function CloudShell({ title, eyebrow, description, active, children, acti
   title: string;
   eyebrow: string;
   description: string;
-  active: "dashboard" | "data" | "reports" | "quality" | "team" | "team-editor" | "scenario-lab" | "bottleneck-lab" | "plan-vs-actual";
+  active: "dashboard" | "data" | "reports" | "quality" | "team" | "team-editor" | "scenario-lab" | "bottleneck-lab" | "plan-vs-actual" | "decision-brief";
   children: ReactNode;
   actions?: ReactNode;
 }) {
@@ -20,6 +20,7 @@ export function CloudShell({ title, eyebrow, description, active, children, acti
     ["/scenario-lab", "Лаборатория сценариев", "scenario-lab"],
     ["/bottleneck-lab", "Диагностика узких мест", "bottleneck-lab"],
     ["/plan-vs-actual", "План vs CSV", "plan-vs-actual"],
+    ["/decision-brief", "Аналитическая записка", "decision-brief"],
     ["/cloud-sync", "Перенос из браузера", "migration"],
     ["/login", "Аккаунт / выход", "login"],
   ] as const;
