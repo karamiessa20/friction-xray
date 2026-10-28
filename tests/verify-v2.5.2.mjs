@@ -1,0 +1,30 @@
+import { readFileSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
+import assert from 'node:assert/strict';
+
+let count = 0;
+function verify(condition, message) { assert.ok(condition, message); count++; }
+const root = process.cwd();
+const get = (p) => readFileSync(join(root, p), 'utf8');
+verify(existsSync(join(root,'src/app/logout/page.tsx')), 'Missing explicit logout page');
+const logout = get('src/app/logout/page.tsx');
+const nav = get('src/components/cloud-shell.tsx');
+const loginLayout = get('src/app/login/layout.tsx');
+verify(logout.includes('"use client"'), 'Logout page must be a client component');
+verify(logout.includes('createClient'), 'Supabase browser client not used');
+verify(logout.includes('auth.signOut'), 'Missing actual Supabase sign-out');
+verify(logout.includes('scope: "local"'), 'Current-session logout must be explicit');
+verify(logout.includes('await supabase.auth.signOut'), 'Sign-out must finish before redirect');
+verify(logout.includes('window.location.replace("/login")'), 'Login redirect missing');
+verify(logout.includes('if (error) throw error'), 'Errors must be handled');
+verify(logout.includes('setErrorMessage'), 'Logout failure feedback missing');
+verify(logout.includes('Повторить выход'), 'Retry UI missing');
+verify(logout.includes('role="status"'), 'Accessible in-progress status missing');
+verify(logout.includes('role="alert"'), 'Accessible error status missing');
+verify(logout.includes('started.current'), 'Missing dev strict-mode duplicate prevention');
+verify(nav.includes('["/logout", "Выйти из системы", "logout"]'), 'Sidebar must link to /logout');
+verify(!nav.includes('["/login", "Аккаунт и выход", "login"]'), 'Old sign-out link remains');
+verify(loginLayout.includes('window.location.replace("/workspace")'), 'Login auto-redirect removed');
+verify(!/\.from\s*\(\s*['"](processes|process_steps|process_access)/.test(logout), 'No process table changes in logout');
+verify(!/\b(insert|update|upsert|delete)\s*\(/.test(logout), 'No database writes in logout');
+console.log(`All ${count} v2.5.2 logout checks passed.`);

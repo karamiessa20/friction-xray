@@ -37,7 +37,7 @@ export function CloudShell({ title, eyebrow, description, active, children, acti
     { title: "СЛУЖЕБНЫЕ ИНСТРУМЕНТЫ", links: [
       ["/quality", "Аудит качества", "quality"],
       ["/cloud-sync", "Перенос из браузера", "migration"],
-      ["/login", "Аккаунт и выход", "login"],
+      ["/logout", "Выйти из системы", "logout"],
     ] },
   ] as const;
   return (
