@@ -34,7 +34,7 @@ export async function updateSessionAndGuard(request: NextRequest) {
   const { data, error } = await supabase.auth.getClaims();
   const authorized = !error && Boolean(data?.claims?.sub);
   const pathname = request.nextUrl.pathname;
-  const isPublic = pathname === "/login" || pathname === "/auth/callback";
+  const isPublic = pathname === "/" || pathname === "/login" || pathname === "/auth/callback";
 
   if (!authorized && !isPublic) {
     const destination = request.nextUrl.clone();

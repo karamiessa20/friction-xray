@@ -5,12 +5,13 @@ export function CloudShell({ title, eyebrow, description, active, children, acti
   title: string;
   eyebrow: string;
   description: string;
-  active: "dashboard" | "data" | "reports" | "quality" | "team" | "team-editor" | "scenario-lab" | "bottleneck-lab" | "plan-vs-actual" | "decision-brief" | "economic-intelligence";
+  active: "dashboard" | "data" | "reports" | "quality" | "team" | "team-editor" | "scenario-lab" | "bottleneck-lab" | "plan-vs-actual" | "decision-brief" | "economic-intelligence" | "workspace";
   children: ReactNode;
   actions?: ReactNode;
 }) {
   const nav = [
-    ["/", "Панель управления", "dashboard"],
+    ["/workspace", "Моя рабочая область", "workspace"],
+    ["/dashboard", "Панель управления", "dashboard"],
     ["/cloud-processes", "Конструктор процессов", "builder"],
     ["/cloud-data", "Центр данных CSV", "data"],
     ["/cloud-reports", "Экономика и отчёты", "reports"],

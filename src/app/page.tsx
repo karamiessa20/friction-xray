@@ -1,2 +1,5 @@
-import CloudWorkspace from "@/components/cloud-workspace";
-export default function HomePage() { return <CloudWorkspace mode="dashboard" />; }
+import PublicLanding from "@/components/public-landing";
+
+export default function HomePage() {
+  return <PublicLanding />;
+}
