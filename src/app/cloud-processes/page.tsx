@@ -7,6 +7,7 @@ import { calculateProcessMetrics } from "@/lib/process-metrics";
 import { deleteCloudProcess, listCloudProcesses, saveCloudProcess } from "@/lib/cloud-editor";
 import type { BusinessProcess, ProcessStep } from "@/types/process";
 
+// FX_PROCESS_CREATION_UX_V256 — clear create/save states; database implementation unchanged.
 const fmt = (n: number) => Number(n.toFixed(2)).toLocaleString("ru-RU");
 const makeId = () => `fx-${crypto.randomUUID()}`;
 
@@ -43,7 +44,7 @@ export default function CloudProcessesPage() {
     setDraft(target ? structuredClone(target) : null);
     setSnapshot(target ? JSON.stringify(target) : "");
     setIsNew(false);
-    setNotice(`Получено из PostgreSQL: ${next.length} процессов.`);
+    setNotice(`Загружено процессов: ${next.length}.`);
   }, [supabase]);
 
   useEffect(() => {
@@ -77,7 +78,7 @@ export default function CloudProcessesPage() {
     setSnapshot("");
     setIsNew(true);
     setError(false);
-    setNotice("Новый процесс ещё не сохранён в PostgreSQL.");
+    setNotice("Заполните название процесса и добавьте хотя бы один этап. Затем нажмите «Создать процесс».");
   }
 
   function patch(p: Partial<BusinessProcess>) {
@@ -118,10 +119,11 @@ export default function CloudProcessesPage() {
   async function save() {
     if (!draft || busy || !signedIn) return;
     if (!draft.name.trim()) { setError(true); setNotice("Укажите название процесса."); return; }
+    if (isNew && draft.steps.length === 0) { setError(true); setNotice("Добавьте хотя бы один этап, чтобы создать процесс."); return; }
     if (draft.steps.some((s) => !s.name.trim())) { setError(true); setNotice("Все этапы должны иметь названия."); return; }
     setBusy(true);
     setError(false);
-    setNotice("Сохранение в PostgreSQL...");
+    setNotice(isNew ? "Создание процесса..." : "Сохранение изменений...");
     try {
       const wasNew = isNew;
       const saved = await saveCloudProcess(supabase, draft, wasNew);
@@ -130,7 +132,7 @@ export default function CloudProcessesPage() {
       setDraft(structuredClone(saved));
       setSnapshot(JSON.stringify(saved));
       setIsNew(false);
-      setNotice(wasNew ? "Процесс создан и проверен в PostgreSQL." : "Изменения сохранены и проверены в PostgreSQL.");
+      setNotice(wasNew ? "Процесс создан и сохранён." : "Изменения сохранены.");
     } catch (e) {
       setError(true);
       setNotice(`Ошибка: ${e instanceof Error ? e.message : "Неизвестная ошибка"}. Черновик на экране сохранён. Проверьте базу перед повтором.`);
@@ -139,7 +141,7 @@ export default function CloudProcessesPage() {
 
   async function removeCloud() {
     if (!draft || isNew || busy || !signedIn) return;
-    if (!window.confirm(`БЕЗВОЗВРАТНО удалить процесс «${draft.name}» и все его этапы из Supabase? Локальные процессы на /processes не изменятся.`)) return;
+    if (!window.confirm(`Удалить процесс «${draft.name}» и все его этапы из облака? Локальные процессы на /processes не изменятся.`)) return;
     setBusy(true);
     setError(false);
     try {
@@ -149,7 +151,7 @@ export default function CloudProcessesPage() {
       setDraft(next[0] ? structuredClone(next[0]) : null);
       setSnapshot(next[0] ? JSON.stringify(next[0]) : "");
       setIsNew(false);
-      setNotice("Процесс удалён из Supabase. Браузерные копии не изменены.");
+      setNotice("Процесс удалён из облака. Браузерные копии не изменены.");
     } catch (e) {
       setError(true);
       setNotice(e instanceof Error ? e.message : "Ошибка удаления.");
@@ -172,7 +174,7 @@ export default function CloudProcessesPage() {
           <div>
             <Link href="/" className="text-xs font-bold tracking-[0.2em] text-cyan-400">FX / FRICTION X-RAY</Link>
             <h1 className="mt-3 text-3xl font-bold">Облачный конструктор процессов</h1>
-            <p className="mt-2 text-sm text-slate-400">v0.8 · PostgreSQL + Supabase Auth · Ручное сохранение</p>
+            <p className="mt-2 text-sm text-slate-400">v0.8 · Облачное хранение · Ручное сохранение</p>
           </div>
           <nav className="flex flex-wrap gap-2 text-sm">
             <Link className="rounded-lg border border-white/20 px-4 py-2 hover:bg-white/10" href="/processes">Локальная версия</Link>
@@ -181,7 +183,7 @@ export default function CloudProcessesPage() {
           </nav>
         </header>
         <p className="mt-5 rounded-xl border border-amber-300/20 bg-amber-300/5 p-4 text-sm text-amber-200">
-          Облачная версия независима от браузерной. Никакие изменения не отправляются в PostgreSQL до нажатия «Сохранить». Для защиты от потери данных не редактируйте один процесс одновременно в двух вкладках.
+          Облачная версия независима от браузерной. Никакие изменения не отправляются в облако до нажатия кнопки сохранения. Для защиты от потери данных не редактируйте один процесс одновременно в двух вкладках.
         </p>
         <p role="status" className={`mt-4 break-words rounded-xl border p-4 text-sm ${error ? "border-rose-500/30 bg-rose-500/10 text-rose-200" : "border-cyan-400/20 bg-cyan-400/5 text-cyan-100"}`}>{notice}</p>
         {!signedIn && !busy ? (
@@ -191,7 +193,7 @@ export default function CloudProcessesPage() {
             <aside className="rounded-2xl border border-white/10 bg-[#111b2d] p-5">
               <h2 className="font-bold">Облачные процессы ({items.length})</h2>
               <button type="button" disabled={busy} onClick={startNew} className="mt-4 w-full rounded-lg bg-cyan-400 px-4 py-3 font-bold text-slate-950 disabled:opacity-50">+ Новый процесс</button>
-              <button type="button" disabled={busy} onClick={() => void refresh()} className="mt-2 w-full rounded-lg border border-white/20 px-4 py-3 text-sm hover:bg-white/10 disabled:opacity-50">Обновить из PostgreSQL</button>
+              <button type="button" disabled={busy} onClick={() => void refresh()} className="mt-2 w-full rounded-lg border border-white/20 px-4 py-3 text-sm hover:bg-white/10 disabled:opacity-50">Обновить список</button>
               <div className="mt-5 space-y-2">
                 {items.map((item) => (
                   <button type="button" key={item.id} disabled={busy} onClick={() => selectProcess(item)} className={`w-full rounded-xl border p-3 text-left text-sm disabled:opacity-50 ${item.id === draft?.id && !isNew ? "border-cyan-400/50 bg-cyan-400/10" : "border-white/10 bg-[#080d18] hover:bg-white/10"}`}>
@@ -238,10 +240,10 @@ export default function CloudProcessesPage() {
                         </div>
                       </div>
                     ))}
-                    {draft.steps.length === 0 && <p className="text-sm text-slate-400">Пока нет этапов. Добавьте хотя бы один для демонстрации.</p>}
+                    {draft.steps.length === 0 && <p className="text-sm text-slate-400">Добавьте хотя бы один этап, чтобы сохранить процесс и перейти к анализу.</p>}
                   </div>
                   <div className="flex flex-wrap gap-3 border-t border-white/10 pt-6">
-                    <button type="button" disabled={busy || !signedIn || !dirty || !draft.name.trim()} onClick={() => void save()} className="rounded-lg bg-cyan-400 px-6 py-3 font-bold text-slate-950 disabled:opacity-40">{busy ? "Сохранение..." : "Сохранить в PostgreSQL"}</button>
+                    <button type="button" disabled={busy || !signedIn || !dirty || !draft.name.trim() || (isNew && draft.steps.length === 0) || draft.steps.some((s) => !s.name.trim())} onClick={() => void save()} className="rounded-lg bg-cyan-400 px-6 py-3 font-bold text-slate-950 disabled:opacity-40">{busy ? (isNew ? "Создание..." : "Сохранение...") : isNew ? "Создать процесс" : dirty ? "Сохранить изменения" : "Нет изменений"}</button>
                     {!isNew && <button type="button" disabled={busy} onClick={() => void removeCloud()} className="rounded-lg border border-rose-500/40 px-5 py-3 text-sm text-rose-300 disabled:opacity-40">Удалить из облака</button>}
                   </div>
                 </div>
